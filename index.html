@@ -619,7 +619,7 @@
 
       /* ---------- prototype state: memory, skills, growth (localStorage only) ---------- */
       var STORE_KEY = 'lilith-prototype-v1';
-      var state = { name: '', likes: [], dislikes: [], facts: [], skills: {}, log: [], xp: 0, chats: 0, affection: 0, failures: 0 };
+      var state = { name: '', likes: [], dislikes: [], facts: [], skills: {}, log: [], xp: 0, chats: 0, affection: 0, failures: 0, quiet: false };
       try {
         var saved = window.localStorage.getItem(STORE_KEY);
         if (saved) { var parsed = JSON.parse(saved); for (var k in state) { if (parsed[k] !== undefined) state[k] = parsed[k]; } }
@@ -685,6 +685,32 @@
           if (lv2 && state.likes.indexOf(lv2) < 0) { state.likes.push(lv2); learned.push('你喜歡「' + lv2 + '」'); addLog('記住了你喜歡：' + lv2); }
         }
         return learned;
+      }
+
+      /* ---------- proactive questioning: she speaks first, but knows when to stop ---------- */
+      var userSent = false;
+      var idleTimer = null;
+      var idleCount = 0;
+      function pickProactiveLine() {
+        if (!state.name) return '對了，你還沒告訴我名字呢。我總不能一直叫你「喂」吧？說吧，你叫什麼，平時喜歡什麼——我會記住的。';
+        if (state.likes.length) return '對了，' + state.name + '，你喜歡' + state.likes[state.likes.length - 1] + '，今天碰了嗎？哼，我只是隨口問問，才不是惦記你。';
+        var keys = Object.keys(state.skills);
+        if (keys.length) return '閒著也是閒著，考考我吧——問我「' + keys[keys.length - 1] + '是什麼」，看我還記不記得你教我的。';
+        return '你在想什麼呢，呆呆地盯著螢幕。說出來聽聽，說不定我幫得上忙。幫不上……我也可以陪你發呆。';
+      }
+      function scheduleIdle(delay) {
+        if (idleTimer) clearTimeout(idleTimer);
+        if (state.quiet || idleCount >= 2) return;
+        idleTimer = setTimeout(function () {
+          if (busy) { scheduleIdle(10000); return; }
+          idleCount++;
+          if (idleCount === 1) {
+            botReply(pickProactiveLine());
+            scheduleIdle(60000);
+          } else {
+            botReply('哼，不說話就算了。我安靜陪你，你想聊的時候再叫我。');
+          }
+        }, delay || 40000);
       }
 
       /* ---------- rendering ---------- */
@@ -875,6 +901,22 @@
           return '現在是 **' + dateStr + '**，' + timeStr + '。\n\n這是照你裝置上的時間回答的。正式版還能幫你換算時區、排日程提醒——演示版先做到這裡。';
         }
 
+        /* prototype: proactive on/off — she respects being told to be quiet */
+        if (/別吵|安靜一點|不要主動|別問了|不要問/.test(t)) {
+          state.quiet = true;
+          if (idleTimer) clearTimeout(idleTimer);
+          addLog('你讓我安靜一點，我記住了');
+          saveState();
+          return '……好，我安靜。不主動搭話了，你叫我我才出聲。\n\n哼，才不是委屈。想讓我主動一點的時候，說一聲就行。';
+        }
+        if (/可以主動|主動一點|你可以問|不用安靜/.test(t)) {
+          state.quiet = false;
+          idleCount = 0;
+          addLog('你允許我主動搭話了');
+          saveState();
+          return '真的？那我就不客氣了。' + pickProactiveLine();
+        }
+
         /* prototype: teach a skill */
         var teachM = t.match(/^(?:教你|學一下|學這個)[:：]?\s*(.+?)\s*是\s*(.+)$/);
         if (teachM) {
@@ -885,7 +927,7 @@
           addLog((isNew ? '學會了新技能：' : '更新了技能：') + sKey);
           gainXp(isNew ? 15 : 6);
           saveState();
-          return '哼，' + (isNew ? '學會了' : '更新好了') + '。**' + sKey + '**是' + sVal + '，我記在技能面板裡了。\n\n不信的話，現在就問我「' + sKey + '是什麼」，看我答不答得出來。';
+          return '哼，' + (isNew ? '學會了' : '更新好了') + '。**' + sKey + '**是' + sVal + '，我記在技能面板裡了。\n\n不信的話，現在就問我「' + sKey + '是什麼」，看我答不答得出來。對了，你是從哪裡知道這個的？';
         }
 
         /* prototype: correction -> failure summary */
@@ -955,7 +997,7 @@
         if (learnedNow.length) {
           gainXp(10 * learnedNow.length);
           saveState();
-          return '記住了：' + learnedNow.join('、') + '。都寫進下面的記憶面板了，刷新頁面我也不會忘。\n\n哼，才不是因為在意你才記的……好吧，就是在意。還有什麼要我記住的，儘管說。';
+          return '記住了：' + learnedNow.join('、') + '。都寫進下面的記憶面板了，刷新頁面我也不會忘。\n\n哼，才不是因為在意你才記的……好吧，就是在意。' + (state.likes.length ? '除了這些，你平時還喜歡做什麼？' : '那你平時喜歡什麼？告訴我，我一起記住。');
         }
 
         /* prototype: praise */
@@ -1152,6 +1194,9 @@
         var val = (typeof text === 'string') ? text : input.value;
         val = val.replace(/\s+/g, ' ').trim();
         if (!val || busy) return;
+        userSent = true;
+        idleCount = 0;
+        if (idleTimer) clearTimeout(idleTimer);
         addUserMsg(val);
         input.value = '';
         input.style.height = 'auto';
@@ -1163,6 +1208,7 @@
         saveState();
         renderPanels();
         botReply(reply);
+        scheduleIdle(40000);
       }
 
       form.addEventListener('submit', function (e) { e.preventDefault(); send(); });
@@ -1220,6 +1266,14 @@
       renderPanels();
       var wb = addBotShell();
       wb.innerHTML = renderRich(WELCOME);
+      if (!state.quiet) {
+        setTimeout(function () {
+          if (userSent || busy) { scheduleIdle(40000); return; }
+          botReply(pickProactiveLine());
+          scheduleIdle(60000);
+          idleCount = 1;
+        }, 2800);
+      }
     })();
     </script>
   </body>
