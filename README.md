@@ -1,7 +1,7 @@
-# Lilith — 通用 AI 助手官网
+# Lilith — 属于你的全能个人 AI 官网
 
-Lilith 通用 AI 助手官网 + 对话演示，域名 lilithvoid.com。
-名字有末日感，产品是通用 AI 助手，不是末日主题 AI。
+Lilith 全能个人 AI 官网 + 对话演示，域名 lilithvoid.com。
+定位：全能、通用的个人 AI 助手，属于使用者本人；会记忆、会自我升级，性格是轻浮、魅惑、傲娇的小恶魔。名字有末日感，产品不是末日主题 AI。
 
 ## 部署到 Cloudflare Worker
 
