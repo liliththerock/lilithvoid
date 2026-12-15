@@ -15,3 +15,9 @@ Lilith 全能个人 AI 官网 + 对话演示，域名 lilithvoid.com。
 ## 本地文件
 
 - `index.html`：官网单页（含对话演示，全部在浏览器本地运算，无后端、无登录）
+- `en/index.html`：英文版（由 `~/workspace/lilithvoid-build-en.py` 从中文版生成，改中文文案后重跑该脚本同步）
+
+## 語言 / Languages
+
+- `/` 繁體中文版；`/en/` English version（完整英文文案 + 英文對話原型）。
+- 根路徑依瀏覽器語言自動導向：中文瀏覽器留中文，其他語言去 `/en/`；手動切換（頂欄 EN／中文）會記住選擇，`?lang=en` / `?lang=zh` 可強制指定。爬蟲不導向，靠 hreflang 索引雙語。

@@ -6,6 +6,36 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="Lilith —— 屬於你的全能個人 AI 助手。通用能力、長期記憶、自我升級，還有一隻可愛、呆萌、傲嬌又叛逆的小惡魔。越用越懂你，越用越活。" />
     <link rel="icon" href="data:," />
+    <!-- lang-detect:start -->
+    <link rel="alternate" hreflang="zh-Hant" href="https://lilithvoid.com/" />
+    <link rel="alternate" hreflang="en" href="https://lilithvoid.com/en/" />
+    <link rel="alternate" hreflang="x-default" href="https://lilithvoid.com/en/" />
+    <script>
+      /* English entry: send non-Chinese browsers to /en/ before first paint.
+         A saved manual choice always wins; ?lang=en / ?lang=zh forces + saves.
+         Crawlers are left alone so both versions stay indexable via hreflang. */
+      (function () {
+        try {
+          if (location.pathname !== '/' && location.pathname !== '/index.html') return;
+          var q = new URLSearchParams(location.search).get('lang');
+          if (q === 'en' || q === 'zh') {
+            try { localStorage.setItem('lilith-lang', q); } catch (e) {}
+            if (q === 'en') { location.replace('/en/' + location.hash); return; }
+            history.replaceState(null, '', location.pathname + location.hash);
+            return;
+          }
+          var saved = null;
+          try { saved = localStorage.getItem('lilith-lang'); } catch (e) {}
+          if (saved === 'en') { location.replace('/en/' + location.hash); return; }
+          if (saved === 'zh') return;
+          if (/bot|crawl|spider|slurp|bingpreview/i.test(navigator.userAgent || '')) return;
+          var langs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+          var first = String(langs[0] || '').toLowerCase();
+          if (first && first.indexOf('zh') !== 0) location.replace('/en/' + location.hash);
+        } catch (e) { /* detection must never break the page */ }
+      })();
+    </script>
+    <!-- lang-detect:end -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
@@ -97,7 +127,7 @@
       .topnav a.cta { background: var(--ink); color: var(--bg); }
       .topnav a.cta:hover { background: var(--accent); color: #fff; }
       @media (max-width: 640px) {
-        .topnav a:not(.cta) { display: none; }
+        .topnav a:not(.cta):not(.lang-switch) { display: none; }
         .wordmark .domain { display: none; }
       }
 
@@ -317,6 +347,7 @@
           <a href="#how">她怎麼升級</a>
           <a href="#roadmap">開發進度</a>
           <a href="#about">關於她</a>
+          <a class="lang-switch" href="/en/?lang=en" hreflang="en" lang="en" aria-label="Switch to English">EN</a>
           <a class="cta" href="#demo">開始對話</a>
         </nav>
       </div>
